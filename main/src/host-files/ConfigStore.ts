@@ -25,7 +25,18 @@ export class ConfigStore {
     let contents: string | null = null;
     try {
       contents = await fs.readFile(this.cfgPath, "utf8");
-    } catch {}
+    } catch {
+      // first launch, start with settings of the original app
+      try {
+        contents = await fs.readFile(
+          path.join(
+            app.getPath("appData"),
+            "exiled-exchange-2/apt-data/config.json",
+          ),
+          "utf8",
+        );
+      } catch {}
+    }
     return contents;
   }
 

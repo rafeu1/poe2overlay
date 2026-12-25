@@ -26,7 +26,7 @@ export interface ShortcutAction {
       }
     | {
         type: "ocr-text";
-        target: "heist-gems";
+        target: "heist-gems" | "expedition";
       }
     | {
         type: "trigger-event";
@@ -92,6 +92,9 @@ export type IpcEvent =
   | IpcWidgetAction
   | IpcItemText
   | IpcOcrText
+  | IpcExpeditionScan
+  | IpcExpeditionPointer
+  | IpcExpeditionDismiss
   | IpcConfigChanged
   | IpcUserAction
   | IpcWriteToFile
@@ -200,6 +203,32 @@ type IpcOcrText = Event<
     paragraphs: string[];
   }
 >;
+
+type IpcExpeditionScan = Event<
+  "MAIN->CLIENT::expedition-scan",
+  {
+    scanId: number;
+    /** every pass is over the same screenshot, one is taken per key press */
+    pass: number;
+    isLastPass: boolean;
+    /** position and size are fractions (0-1) of the game window */
+    lines: Array<{
+      text: string;
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+    }>;
+    error?: string;
+  }
+>;
+
+type IpcExpeditionPointer = Event<
+  "MAIN->CLIENT::expedition-pointer",
+  { x: number; y: number }
+>;
+
+type IpcExpeditionDismiss = Event<"MAIN->CLIENT::expedition-dismiss">;
 
 type IpcGameLog = Event<
   "MAIN->CLIENT::game-log",

@@ -8,6 +8,7 @@ import {
 import { typeInChat, stashSearch } from "./text-box";
 import { WidgetAreaTracker } from "../windowing/WidgetAreaTracker";
 import { HostClipboard } from "./HostClipboard";
+import { ExpeditionScanner } from "./ExpeditionScanner";
 import { OcrWorker } from "../vision/link-main";
 import type { ShortcutAction } from "../../../ipc/types";
 import type { Logger } from "../RemoteLogger";
@@ -27,6 +28,8 @@ export class Shortcuts {
   private logKeys = false;
   private areaTracker: WidgetAreaTracker;
   private clipboard: HostClipboard;
+  private expeditionScanner: ExpeditionScanner;
+  private language = "en";
 
   static async create(
     logger: Logger,
@@ -57,6 +60,7 @@ export class Shortcuts {
   ) {
     this.areaTracker = new WidgetAreaTracker(server, overlay);
     this.clipboard = new HostClipboard(logger);
+    this.expeditionScanner = new ExpeditionScanner(logger, poeWindow, server);
 
     this.poeWindow.on("active-change", (isActive) => {
       process.nextTick(() => {
@@ -118,6 +122,7 @@ export class Shortcuts {
     this.logKeys = logKeys;
     this.clipboard.updateOptions(restoreClipboard);
     this.ocrWorker.updateOptions(language);
+    this.language = language;
 
     const allShortcuts = new Set([
       "Ctrl + C",
@@ -229,6 +234,17 @@ export class Shortcuts {
                 ? entry.shortcut.split(" + ").filter((key) => isModKey(key))
                 : undefined,
               this.gameConfig.showModsKey,
+            );
+          } else if (
+            entry.action.type === "ocr-text" &&
+            entry.action.target === "expedition"
+          ) {
+            const nonModKey = entry.shortcut
+              .split(" + ")
+              .filter((key) => !isModKey(key))[0];
+            this.expeditionScanner.scan(
+              UiohookKey[nonModKey as UiohookKeyT],
+              this.language,
             );
           } else if (
             entry.action.type === "ocr-text" &&
