@@ -1,0 +1,125 @@
+name: Overlay release
+
+# Merges the latest official release with the overlay changes, tests it, and
+# publishes an installer. Nothing is published if any step fails.
+on:
+  schedule:
+    - cron: "23 9 * * *"
+  push:
+    branches:
+      - overlay
+    paths-ignore:
+      - "**.md"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Release even if nothing changed"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: overlay-release
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    if: github.repository != 'Kvan7/Exiled-Exchange-2' && github.ref_name == 'overlay'
+    runs-on: ubuntu-latest
+    outputs:
+      upstream: ${{ steps.plan.outputs.upstream }}
+      version: ${{ steps.plan.outputs.version }}
+      build: ${{ steps.plan.outputs.build }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        run: bash overlay/plan-release.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force }}
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      UPSTREAM: ${{ needs.plan.outputs.upstream }}
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash overlay/merge-upstream.sh "$UPSTREAM"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci
+        working-directory: ./renderer
+      - run: npm ci
+        working-directory: ./main
+      - run: npm run lint
+        working-directory: ./renderer
+      - run: npm run lint
+        working-directory: ./main
+      - run: npm run test -- --run
+        working-directory: ./renderer
+      - run: npm run build
+        working-directory: ./renderer
+      - run: npm run build
+        working-directory: ./main
+      - name: Package
+        working-directory: ./main
+        run: >
+          npx electron-builder --win nsis --publish never
+          -c.extraMetadata.version="$VERSION"
+          -c.publish.provider=github
+          -c.publish.owner="${GITHUB_REPOSITORY%%/*}"
+          -c.publish.repo="${GITHUB_REPOSITORY#*/}"
+      - name: Verify package
+        working-directory: ./main/dist
+        run: |
+          grep -q "expedition-scan" main.js
+          grep -qx "owner: ${GITHUB_REPOSITORY%%/*}" win-unpacked/resources/app-update.yml
+          grep -qx "version: $VERSION" latest.yml
+          test -f "PoE2-Overlay-Setup-$VERSION.exe"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer
+          path: |
+            main/dist/PoE2-Overlay-Setup-*.exe
+            main/dist/PoE2-Overlay-Setup-*.exe.blockmap
+            main/dist/latest.yml
+          if-no-files-found: error
+          retention-days: 3
+
+  # The only job that can write, it doesn't run any code from the repositories.
+  publish:
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: installer
+          path: installer
+      - run: >
+          gh release create "v$VERSION" installer/*
+          --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest
+          --title "PoE2 Overlay $VERSION"
+          --notes "Exiled Exchange 2 $UPSTREAM + overlay. [Official release notes](https://github.com/Kvan7/Exiled-Exchange-2/releases/tag/$UPSTREAM)"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM: ${{ needs.plan.outputs.upstream }}
+          VERSION: ${{ needs.plan.outputs.version }}

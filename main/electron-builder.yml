@@ -1,6 +1,8 @@
-publish:
-  - "github"
-productName: "Exiled Exchange 2"
+# Set only by .github/workflows/overlay-release.yml, so that a local build
+# can't look for updates in releases of the original app.
+publish: null
+appId: "poe2-overlay"
+productName: "PoE2 Overlay"
 npmRebuild: false
 toolsets:
   appimage: 1.0.3
@@ -13,8 +15,11 @@ files:
   - from: "../renderer/dist"
     to: "."
 extraMetadata:
+  # not in package.json, its next line changes in every upstream release
+  name: "poe2-overlay"
   main: "main.js"
 nsis:
+  artifactName: "PoE2-Overlay-Setup-${version}.${ext}"
   oneClick: false
   allowToChangeInstallationDirectory: true
 win:
