@@ -6,6 +6,12 @@
     >
       {{ message }}
     </div>
+    <ritual-prices
+      v-if="ritual"
+      :items="ritual.items"
+      :grid="ritual.grid"
+      :pointer="pointer"
+    />
     <div
       v-for="(row, idx) in rows"
       :key="idx"
@@ -97,7 +103,10 @@ import {
   usePoeninja,
 } from "@/web/background/Prices";
 import type { WidgetManager } from "../overlay/interfaces";
+import type { RitualScan } from "@ipc/types";
+import RitualPrices from "../ritual/RitualPrices.vue";
 import { loadRewardNames } from "./load-rewards";
+import { isInside } from "../ritual/pricing";
 import { PricedRow, priceRows } from "./pricing";
 import {
   createRewardMatcher,
@@ -143,21 +152,14 @@ watch(
 let currentScanId = 0;
 let passes: RewardRow[][] = [];
 const foundRows = shallowRef<RewardRow[]>([]);
+const ritual = shallowRef<RitualScan | null>(null);
 const errorMessage = shallowRef<string | null>(null);
 const pointer = shallowRef({ x: -1, y: -1 });
 let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
 Host.onEvent("MAIN->CLIENT::expedition-scan", async (e) => {
   if (e.scanId < currentScanId) return;
-  if (e.scanId > currentScanId) {
-    currentScanId = e.scanId;
-    passes = [];
-    foundRows.value = [];
-    errorMessage.value = null;
-    pointer.value = { x: -1, y: -1 };
-    clearTimeout(hideTimer);
-    queuePricesFetch();
-  }
+  if (e.scanId > currentScanId) startScan(e.scanId);
 
   if (e.error) {
     showMessage(t(":failed", [e.error]));
@@ -185,6 +187,22 @@ Host.onEvent("MAIN->CLIENT::expedition-scan", async (e) => {
   }
 });
 
+Host.onEvent("MAIN->CLIENT::ritual-scan", (e) => {
+  if (e.scanId < currentScanId) return;
+  startScan(e.scanId);
+  ritual.value = e;
+  wm.show(props.config.wmId);
+});
+
+Host.onEvent("MAIN->CLIENT::ritual-click", ({ x, y }) => {
+  if (!ritual.value) return;
+  // it could be bought, the rest of items stay in place
+  ritual.value = {
+    ...ritual.value,
+    items: ritual.value.items.filter(({ rect }) => !isInside(rect, x, y)),
+  };
+});
+
 Host.onEvent("MAIN->CLIENT::expedition-pointer", (e) => {
   pointer.value = e;
 });
@@ -194,6 +212,17 @@ Host.onEvent("MAIN->CLIENT::expedition-dismiss", () => {
   clearTimeout(hideTimer);
   wm.hide(props.config.wmId);
 });
+
+function startScan(scanId: number) {
+  currentScanId = scanId;
+  passes = [];
+  foundRows.value = [];
+  ritual.value = null;
+  errorMessage.value = null;
+  pointer.value = { x: -1, y: -1 };
+  clearTimeout(hideTimer);
+  queuePricesFetch();
+}
 
 function showMessage(text: string) {
   errorMessage.value = text;
@@ -212,7 +241,8 @@ const rows = computed<PricedRow[]>(() => {
 
 const message = computed(() => {
   if (errorMessage.value) return errorMessage.value;
-  if (!foundRows.value.length || xchgRate.value) return null;
+  const isShown = foundRows.value.length || ritual.value;
+  if (!isShown || xchgRate.value) return null;
   return initialLoading() ? t(":loading") : t(":prices_unavailable");
 });
 

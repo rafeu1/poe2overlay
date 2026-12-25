@@ -241,8 +241,8 @@
     "ratio_tooltip": "Taxa usada para ordenação local\nPadrão no site de comércio é 7.5:1"
   },
   "expedition": {
-    "hotkey": "Preços das recompensas da Expedição",
-    "not_found": "Nenhuma recompensa de expedição encontrada",
+    "hotkey": "Preços das recompensas (Expedição, Ritual)",
+    "not_found": "Nenhuma recompensa de Ritual ou expedição encontrada",
     "loading": "Carregando preços…",
     "prices_unavailable": "Os preços não foram carregados, confira a liga nas configurações",
     "failed": "Não foi possível ler a tela: {0}",
@@ -252,7 +252,10 @@
     "unknown_quantity": "A quantidade não foi reconhecida",
     "per_hour": "{0} negociados por hora",
     "low_volume": "Pouco negociado, o preço pode estar impreciso",
-    "week_change": "{0}% em 7 dias"
+    "week_change": "{0}% em 7 dias",
+    "best_pick": "Melhor",
+    "or_similar": "ou {0}",
+    "unknown_item": "Não reconhecido, passe o mouse para ver o nome"
   },
   "widget": {
     "title": "título do widget",

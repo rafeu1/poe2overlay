@@ -35,3 +35,11 @@ O GitHub pausa execuções agendadas após 60 dias sem atividade no repositório
     bash overlay/merge-upstream.sh v1.0.105
 
 Corrija os arquivos listados, teste, faça o commit da junção e o push.
+
+## Preços no Ritual
+
+A tecla dos preços (Alt + E) lê a tela uma vez e reconhece a janela do Ritual pelos ícones. Os ícones ficam em `renderer/public/data/ritual-icons.bin`, que não vai para o git: o GitHub gera o arquivo em cada versão, já com os itens novos. Para gerar no seu computador, depois do `npm ci`:
+
+```
+node overlay/build-icons.mjs
+```

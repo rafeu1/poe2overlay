@@ -68,6 +68,7 @@ jobs:
         working-directory: ./renderer
       - run: npm ci
         working-directory: ./main
+      - run: node overlay/build-icons.mjs
       - run: npm run lint
         working-directory: ./renderer
       - run: npm run lint
@@ -90,6 +91,7 @@ jobs:
         working-directory: ./main/dist
         run: |
           grep -q "expedition-scan" main.js
+          test -s ../../renderer/dist/data/ritual-icons.bin
           grep -qx "owner: ${GITHUB_REPOSITORY%%/*}" win-unpacked/resources/app-update.yml
           grep -qx "version: $VERSION" latest.yml
           test -f "PoE2-Overlay-Setup-$VERSION.exe"

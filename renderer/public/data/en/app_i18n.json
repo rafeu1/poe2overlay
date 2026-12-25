@@ -258,8 +258,8 @@
     "ratio_tooltip": "Ratio used for sorting locally\nDefault on trade site is 7.5:1"
   },
   "expedition": {
-    "hotkey": "Expedition rewards prices",
-    "not_found": "No expedition rewards found",
+    "hotkey": "Rewards prices (Expedition, Ritual)",
+    "not_found": "No Ritual or expedition rewards found",
     "loading": "Loading prices…",
     "prices_unavailable": "Prices are not loaded, check the league in settings",
     "failed": "Could not read the screen: {0}",
@@ -269,7 +269,10 @@
     "unknown_quantity": "Quantity was not recognized",
     "per_hour": "{0} traded per hour",
     "low_volume": "Rarely traded, price may be inaccurate",
-    "week_change": "{0}% in 7 days"
+    "week_change": "{0}% in 7 days",
+    "best_pick": "Best",
+    "or_similar": "or {0}",
+    "unknown_item": "Not recognized, hover it to see the name"
   },
   "widget": {
     "title": "widget title",

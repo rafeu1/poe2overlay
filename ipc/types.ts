@@ -95,6 +95,8 @@ export type IpcEvent =
   | IpcExpeditionScan
   | IpcExpeditionPointer
   | IpcExpeditionDismiss
+  | IpcRitualScan
+  | IpcRitualClick
   | IpcConfigChanged
   | IpcUserAction
   | IpcWriteToFile
@@ -229,6 +231,42 @@ type IpcExpeditionPointer = Event<
 >;
 
 type IpcExpeditionDismiss = Event<"MAIN->CLIENT::expedition-dismiss">;
+
+type IpcRitualScan = Event<"MAIN->CLIENT::ritual-scan", RitualScan>;
+
+type IpcRitualClick = Event<
+  "MAIN->CLIENT::ritual-click",
+  { x: number; y: number }
+>;
+
+/** Position and size are fractions (0-1) of the game window */
+interface RitualRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface RitualItemName {
+  ns: "ITEM" | "UNIQUE";
+  refName: string;
+}
+
+export interface RitualScanItem {
+  rect: RitualRect;
+  /** more than one if items look the same, empty if not recognized */
+  names: RitualItemName[];
+  /** not empty if another item looks almost the same */
+  similar: RitualItemName[];
+  /** `null` if item can't be stacked, or number was not readable */
+  quantity: number | null;
+}
+
+export interface RitualScan {
+  scanId: number;
+  grid: RitualRect;
+  items: RitualScanItem[];
+}
 
 type IpcGameLog = Event<
   "MAIN->CLIENT::game-log",

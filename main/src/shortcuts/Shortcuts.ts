@@ -60,7 +60,12 @@ export class Shortcuts {
   ) {
     this.areaTracker = new WidgetAreaTracker(server, overlay);
     this.clipboard = new HostClipboard(logger);
-    this.expeditionScanner = new ExpeditionScanner(logger, poeWindow, server);
+    this.expeditionScanner = new ExpeditionScanner(
+      logger,
+      poeWindow,
+      server,
+      ocrWorker,
+    );
 
     this.poeWindow.on("active-change", (isActive) => {
       process.nextTick(() => {

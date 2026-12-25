@@ -4,11 +4,20 @@ import nodeEndpoint from "comlink/dist/umd/node-adapter";
 import * as Bindings from "./wasm-bindings";
 import { HeistGemFinder } from "./HeistGemFinder";
 import { ImageData } from "./utils";
+import { decodeIconBank, type IconGroup } from "./ritual/icon-bank";
+import { readRitualWindow } from "./ritual/RitualReader";
 
 let _heistGems: HeistGemFinder;
+let _ritualIcons: IconGroup[] = [];
 let _changeLangPromise = Promise.resolve();
 
 const WorkerBody = {
+  loadRitualIcons(file: Uint8Array) {
+    _ritualIcons = decodeIconBank(Buffer.from(file));
+  },
+  readRitual(screenshot: ImageData) {
+    return readRitualWindow(screenshot, _ritualIcons);
+  },
   async init(binDir: string) {
     await Bindings.init(binDir);
     _heistGems = await HeistGemFinder.create(binDir);
