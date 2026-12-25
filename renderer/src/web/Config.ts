@@ -85,7 +85,18 @@ export async function initConfig() {
     // )
   }
 
-  updateConfig(upgradeConfig(config));
+  updateConfig(withExpeditionWidget(upgradeConfig(config)));
+}
+
+// Not tied to `configVersion`, so it doesn't clash with upstream versions.
+function withExpeditionWidget(config: Config): Config {
+  if (!config.widgets.some((w) => w.wmType === "expedition")) {
+    config.widgets.push({
+      ...defaultConfig().widgets.find((w) => w.wmType === "expedition")!,
+      wmId: Math.max(0, ...config.widgets.map((_) => _.wmId)) + 1,
+    });
+  }
+  return config;
 }
 
 export function poeWebApi() {
@@ -712,14 +723,6 @@ function upgradeConfig(_config: Config): Config {
     config.configVersion = 37;
   }
 
-  // Not tied to `configVersion`, so it doesn't clash with upstream versions.
-  if (!config.widgets.some((w) => w.wmType === "expedition")) {
-    config.widgets.push({
-      ...defaultConfig().widgets.find((w) => w.wmType === "expedition")!,
-      wmId: Math.max(0, ...config.widgets.map((_) => _.wmId)) + 1,
-    });
-  }
-
   /* eslint-enable */
 
   return config as unknown as Config;
@@ -747,6 +750,14 @@ function getConfigForHost(): HostConfig {
     shortcut: config.overlayKey,
     action: { type: "toggle-overlay" },
   });
+  const expedition = AppConfig("expedition") as widget.ExpeditionWidget;
+  if (expedition.hotkey) {
+    actions.push({
+      shortcut: expedition.hotkey,
+      action: { type: "ocr-text", target: "expedition" },
+      keepModKeys: true,
+    });
+  }
   const itemCheck = AppConfig("item-check") as ItemCheckWidget;
   if (itemCheck.wikiKey) {
     actions.push({
@@ -804,14 +815,6 @@ function getConfigForHost(): HostConfig {
     actions.push({
       shortcut: delveGrid.toggleKey,
       action: { type: "trigger-event", target: "delve-grid" },
-      keepModKeys: true,
-    });
-  }
-  const expedition = AppConfig("expedition") as widget.ExpeditionWidget;
-  if (expedition.hotkey) {
-    actions.push({
-      shortcut: expedition.hotkey,
-      action: { type: "ocr-text", target: "expedition" },
       keepModKeys: true,
     });
   }
